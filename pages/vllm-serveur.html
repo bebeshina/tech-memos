@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Serveur d&#x27;inférence vLLM — Mémos</title>
+<meta name="description" content="Lancer le serveur, lire les ports ouverts, choisir l&#x27;adresse d&#x27;écoute.">
+<meta name="memo:title" content="Serveur d&#x27;inférence vLLM">
+<meta name="memo:tags" content="vllm, serveur, réseau, ia">
+<meta name="memo:date" content="2026-12-09">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="wrap">
+<nav class="top"><a href="../index.html">← Mémos</a></nav>
+<header>
+<h1>Serveur d&#x27;inférence vLLM</h1>
+<p class="meta"><span class="tag">vllm</span><span class="tag">serveur</span><span class="tag">réseau</span><span class="tag">ia</span><time datetime="2026-12-09">2026-12-09</time></p>
+<p class="lead">Lancer le serveur, lire les ports ouverts, choisir l&#x27;adresse d&#x27;écoute.</p>
+</header>
+<nav class="toc" aria-label="Sommaire"><a href="#lancer-le-serveur">Lancer le serveur</a><a href="#voir-ce-qui-ecoute">Voir ce qui écoute</a><a href="#choisir-l-adresse-d-ecoute">Choisir l&#x27;adresse d&#x27;écoute</a><a href="#tester-l-api">Tester l&#x27;API</a><a href="#garder-le-serveur-en-vie-apres-la-deconnexion-ssh">Garder le serveur en vie après la déconnexion SSH</a><a href="#surveiller-et-arreter">Surveiller et arrêter</a><a href="#proteger-l-acces">Protéger l&#x27;accès</a></nav>
+<main>
+<section id="lancer-le-serveur">
+<h2>Lancer le serveur</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>source ~/inference-venv/bin/activate
+./gemma_vllm.sh                       <span class="c"># script qui contient la commande ci-dessous</span></code></pre></div>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>vllm serve "google/gemma-4-E4B-it" \
+  --max-model-len 4096 \
+  --gpu-memory-utilization 0.90 \
+  --enforce-eager \
+  --max-num-seqs 8</code></pre></div>
+<p>Attendre <code>Application startup complete</code> dans les logs.</p>
+<div class="tbl"><table><thead><tr><th>Option</th><th>Rôle</th></tr></thead><tbody><tr><td><code>--max-model-len</code></td><td>longueur de contexte maximale</td></tr><tr><td><code>--gpu-memory-utilization</code></td><td>part de la mémoire GPU réservée</td></tr><tr><td><code>--enforce-eager</code></td><td>désactive les CUDA graphs (moins de mémoire)</td></tr><tr><td><code>--max-num-seqs</code></td><td>requêtes traitées en parallèle</td></tr></tbody></table></div>
+</section>
+<section id="voir-ce-qui-ecoute">
+<h2>Voir ce qui écoute</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>ss -planet                            <span class="c"># processus, ports, adresses d'écoute</span>
+curl http://127.0.0.1:8000/v1/models  <span class="c"># test depuis le serveur lui-même</span></code></pre></div>
+<div class="tbl"><table><thead><tr><th>Port</th><th>Service</th></tr></thead><tbody><tr><td>22</td><td>SSH (scp passe par là)</td></tr><tr><td>21</td><td>FTP</td></tr><tr><td>80 / 443</td><td>HTTP / HTTPS</td></tr><tr><td>8000</td><td>vLLM (défaut)</td></tr></tbody></table></div>
+</section>
+<section id="choisir-l-adresse-d-ecoute">
+<h2>Choisir l'adresse d'écoute</h2>
+<div class="tbl"><table><thead><tr><th>Adresse</th><th>Accès</th></tr></thead><tbody><tr><td><code>127.0.0.1</code></td><td>depuis le serveur uniquement</td></tr><tr><td>IP du serveur (<code>ip a</code>)</td><td>depuis le même sous-réseau</td></tr><tr><td><code>0.0.0.0</code></td><td>ouvert à tout le monde : à filtrer avec un pare-feu</td></tr></tbody></table></div>
+<p>Deux instances dans des zones différentes n'ont pas de sous-réseau commun. Un <code>curl</code> lancé sur le serveur n'a besoin d'aucune configuration réseau.</p>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>vllm serve &lt;modèle&gt; --host 0.0.0.0 --port 8000</code></pre></div>
+</section>
+<section id="tester-l-api">
+<h2>Tester l'API</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>curl http://127.0.0.1:8000/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{"model": "google/gemma-4-E4B-it",
+       "messages": [{"role": "user", "content": "Bonjour"}],
+       "max_tokens": 50}'</code></pre></div>
+<p>Depuis une autre machine : remplacer <code>127.0.0.1</code> par l'IP du serveur (voir ci-dessus, et le mémo UFW pour ouvrir le port).</p>
+</section>
+<section id="garder-le-serveur-en-vie-apres-la-deconnexion-ssh">
+<h2>Garder le serveur en vie après la déconnexion SSH</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>tmux new -s vllm                      <span class="c"># lancer vllm dedans ; détacher : Ctrl+b puis d</span>
+tmux attach -t vllm                   <span class="c"># y revenir</span>
+tmux ls</code></pre></div>
+</section>
+<section id="surveiller-et-arreter">
+<h2>Surveiller et arrêter</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>watch -n 1 nvidia-smi                 <span class="c"># mémoire GPU et processus</span>
+ss -ltnp | grep 8000                  <span class="c"># le port est-il à l'écoute ?</span>
+pkill -f "vllm serve"                 <span class="c"># arrêter le serveur</span></code></pre></div>
+</section>
+<section id="proteger-l-acces">
+<h2>Protéger l'accès</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>vllm serve &lt;modèle&gt; --host 0.0.0.0 --api-key &lt;jeton&gt;   <span class="c"># les clients envoient Authorization: Bearer &lt;jeton&gt;</span></code></pre></div>
+<aside class="callout warn">Si le démarrage échoue par manque de mémoire GPU : baisser <code>--gpu-memory-utilization</code> ou <code>--max-model-len</code>, et vérifier avec <code>nvidia-smi</code> qu'aucun ancien processus ne tient la mémoire.</aside>
+</section>
+</main>
+<footer>sources/vllm-serveur.md</footer>
+</div>
+<script src="../assets/memo.js"></script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poetry, ruff, mypy, pytest — Mémos</title>
+<meta name="description" content="Commandes de la brique Extract, à lancer depuis le répertoire du paquet.">
+<meta name="memo:title" content="Poetry, ruff, mypy, pytest">
+<meta name="memo:tags" content="python, poetry, qualité, git">
+<meta name="memo:date" content="2026-12-09">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="wrap">
+<nav class="top"><a href="../index.html">← Mémos</a></nav>
+<header>
+<h1>Poetry, ruff, mypy, pytest</h1>
+<p class="meta"><span class="tag">python</span><span class="tag">poetry</span><span class="tag">qualité</span><span class="tag">git</span><time datetime="2026-12-09">2026-12-09</time></p>
+<p class="lead">Commandes de la brique Extract, à lancer depuis le répertoire du paquet.</p>
+</header>
+<nav class="toc" aria-label="Sommaire"><a href="#regle-numero-un">Règle numéro un</a><a href="#sequence-apres-une-modification">Séquence après une modification</a><a href="#poetry">Poetry</a><a href="#executer">Exécuter</a><a href="#ruff">ruff</a><a href="#mypy">mypy</a><a href="#pytest">pytest</a><a href="#verifications-rapides">Vérifications rapides</a><a href="#git">Git</a><a href="#environnement-d-execution">Environnement d&#x27;exécution</a><a href="#mettre-a-jour-les-dependances">Mettre à jour les dépendances</a><a href="#diagnostiquer-plus-finement">Diagnostiquer plus finement</a></nav>
+<main>
+<section id="regle-numero-un">
+<h2>Règle numéro un</h2>
+<p>Tout passe par <code>poetry run</code>. Un <code>python</code>, <code>pytest</code> ou <code>mypy</code> nu utilise l'interpréteur du shell, pas celui du venv Poetry : cause la plus fréquente d'erreurs qui n'existent pas.</p>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>poetry env info --path                <span class="c"># où Poetry a installé</span>
+which python                          <span class="c"># ce que le shell utilise</span>
+<span class="c"># si différents : deactivate, puis poetry run</span>
+
+eval $(poetry env activate)           <span class="c"># activer le venv (Poetry 2.x)</span>
+poetry config virtualenvs.in-project true   <span class="c"># crée .venv dans le projet</span></code></pre></div>
+</section>
+<section id="sequence-apres-une-modification">
+<h2>Séquence après une modification</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>poetry run ruff format src/
+poetry run ruff check src/
+poetry run mypy src/
+poetry run pytest
+git add -A &amp;&amp; git commit</code></pre></div>
+<p>Après modification du <code>pyproject.toml</code>, ajouter en tête : <code>poetry check &amp;&amp; poetry lock &amp;&amp; poetry install</code>.</p>
+</section>
+<section id="poetry">
+<h2>Poetry</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>poetry check                          <span class="c"># manifeste valide et cohérent</span>
+poetry install                        <span class="c"># dépendances + groupe dev</span>
+poetry install --only main            <span class="c"># production : ne doit PAS installer ruff/mypy/pytest</span>
+poetry lock &amp;&amp; poetry install         <span class="c"># après toute modification du manifeste</span>
+
+poetry add requests                   <span class="c"># production</span>
+poetry add --group dev pytest ruff mypy
+poetry remove dotenv                  <span class="c"># attention : python-dotenv ≠ dotenv</span>
+
+poetry show --tree
+poetry run pip show -f common         <span class="c"># ce qui est RÉELLEMENT installé, et où</span>
+poetry env list
+poetry build                          <span class="c"># valide le layout src/</span></code></pre></div>
+</section>
+<section id="executer">
+<h2>Exécuter</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>poetry run python -m extract_from_aircall    <span class="c"># OK : imports relatifs actifs</span>
+poetry run python src/.../__main__.py        <span class="c"># À ÉVITER : casse les imports</span>
+poetry run python -m extract_from_aircall ; echo "code de sortie : $?"</code></pre></div>
+<p>Codes de sortie : <code>0</code> succès · <code>1</code> rejouable (API indisponible) · <code>2</code> non rejouable (configuration absente, intervention humaine).</p>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>poetry run python -c "import common; print(common.__file__)"   <span class="c"># ModuleNotFoundError ?</span>
+poetry run pip list | grep -i extract</code></pre></div>
+</section>
+<section id="ruff">
+<h2>ruff</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>poetry run ruff format src/
+poetry run ruff format --check src/   <span class="c"># vérifie sans modifier (CI)</span>
+poetry run ruff check src/
+poetry run ruff check --fix src/
+rm -rf .ruff_cache                    <span class="c"># résultat figé</span></code></pre></div>
+<p>Trouve : noms non définis (F821), imports inutilisés, syntaxe, style. Ne trouve <strong>pas</strong> les erreurs de signature ni de type : c'est <code>mypy</code>.</p>
+</section>
+<section id="mypy">
+<h2>mypy</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>poetry run mypy src/
+rm -rf .mypy_cache &amp;&amp; poetry run mypy src/    <span class="c"># message persistant après correction</span>
+touch src/common/py.typed             <span class="c"># fichier VIDE, à committer</span>
+ls -la src/common/py.typed            <span class="c"># 0 octet</span></code></pre></div>
+<div class="code" data-lang="toml"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>include = [{ path = "src/common/py.typed", format = ["sdist", "wheel"] }]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true</code></pre></div>
+<div class="tbl"><table><thead><tr><th>Message</th><th>Cause</th></tr></thead><tbody><tr><td><code>missing library stubs or py.typed marker</code></td><td><code>py.typed</code> absent du paquet importé</td></tr><tr><td><code>has no attribute "X"</code></td><td>constante de module appelée via <code>self.</code></td></tr><tr><td><code>Incompatible types in assignment</code></td><td>attribut du parent écrasé par la sous-classe</td></tr><tr><td><code>has no attribute</code> après <code>with</code></td><td><code>__enter__</code> annoté <code>-&gt; ClasseDeBase</code> au lieu de <code>-&gt; Self</code></td></tr></tbody></table></div>
+</section>
+<section id="pytest">
+<h2>pytest</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>poetry run pytest
+poetry run pytest -v                  <span class="c"># détail</span>
+poetry run pytest -x                  <span class="c"># stop au premier échec</span>
+poetry run pytest -k "retry"          <span class="c"># filtre par nom</span>
+poetry run pytest tests/test_http.py::test_429_puis_succes
+poetry run pytest --cov=src --cov-report=term
+poetry run pytest --lf                <span class="c"># rejoue les derniers échecs</span></code></pre></div>
+<p>Contrôle d'une suite : muter une ligne (ex. <code>min</code> → <code>max</code> dans le plafonnement de <code>Retry-After</code>) et vérifier qu'un test rougit. Si tout reste vert, la suite ne protège rien.</p>
+</section>
+<section id="verifications-rapides">
+<h2>Vérifications rapides</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>python3 -m py_compile src/common/http.py
+find . -name "*.py" -not -path "*/.venv/*" -exec python3 -m py_compile {} \;
+python3 -c "import tomllib; tomllib.load(open('pyproject.toml','rb'))"   <span class="c"># TOML valide ?</span></code></pre></div>
+</section>
+<section id="git">
+<h2>Git</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>git status --short
+git check-ignore -v src/common/py.typed    <span class="c"># quelle règle ignore ce fichier ?</span>
+git ls-files | grep __pycache__            <span class="c"># caches suivis ?</span>
+git rm -r --cached __pycache__             <span class="c"># retirer du suivi sans effacer</span>
+git log -p -n 50 | grep -Ei "password|token|BEGIN .*PRIVATE KEY"   <span class="c"># filet à secrets</span></code></pre></div>
+<p>Après un renommage ou un changement de signature :</p>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>grep -rn "ancien_nom" src/ tests/
+grep -n "_wait(" src/                 <span class="c"># tous les appels d'une fonction modifiée</span></code></pre></div>
+</section>
+<section id="environnement-d-execution">
+<h2>Environnement d'exécution</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>cp .env.example .env                  <span class="c"># valeurs bidon uniquement</span>
+<span class="c"># JAMAIS de vrai secret dans un export en ligne de commande : il reste dans ~/.bash_history</span></code></pre></div>
+<p>Contrôle avant production : l'application doit démarrer <strong>sans aucun fichier local</strong>.</p>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>mv .env .env.bak
+APP_ENV=preprod AIRCALL_BASE_URL=… AIRCALL_USER=… AIRCALL_PASSWORD=… \
+  poetry run python -m extract_from_aircall
+<span class="c"># puis retirer une variable : doit afficher son nom et sortir en code 2</span></code></pre></div>
+</section>
+<section id="mettre-a-jour-les-dependances">
+<h2>Mettre à jour les dépendances</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>poetry show --outdated                <span class="c"># paquets avec une version plus récente</span>
+poetry update requests                <span class="c"># un paquet, dans les bornes déclarées</span>
+poetry update                         <span class="c"># tout, puis relancer toute la séquence de qualité</span>
+poetry env use python3.12             <span class="c"># choisir l'interpréteur du venv</span>
+poetry env remove --all               <span class="c"># repartir d'un venv vierge, puis poetry install</span></code></pre></div>
+</section>
+<section id="diagnostiquer-plus-finement">
+<h2>Diagnostiquer plus finement</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>poetry run ruff check --statistics src/    <span class="c"># nombre d'erreurs par règle</span>
+poetry run ruff check --select F821 src/   <span class="c"># une seule règle (ici : noms non définis)</span>
+poetry run mypy --strict src/common/http.py
+poetry run pytest -s                  <span class="c"># affiche les print() des tests</span>
+poetry run pytest --pdb               <span class="c"># ouvre le débogueur au premier échec</span>
+poetry run pytest --collect-only -q   <span class="c"># liste les tests sans les lancer</span></code></pre></div>
+</section>
+</main>
+<footer>sources/poetry-qualite.md</footer>
+</div>
+<script src="../assets/memo.js"></script>
+</body>
+</html>

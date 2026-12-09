@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mémos techniques</title>
+<meta name="description" content="Mémos pratiques : marches à suivre à rafraîchir en cas de besoin.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+<header class="index-head">
+<h1>Mémos techniques</h1>
+<p class="lead">Les marches à suivre, sans explications. Un mémo par sujet.</p>
+</header>
+<input id="q" class="search" type="search" placeholder="Filtrer par titre, tag ou mot-clé" aria-label="Filtrer les mémos" autocomplete="off">
+<div class="tagbar" role="group" aria-label="Filtrer par tag">
+<button type="button" class="chip" data-tag="python" aria-pressed="false">python <span>4</span></button>
+<button type="button" class="chip" data-tag="linux" aria-pressed="false">linux <span>3</span></button>
+<button type="button" class="chip" data-tag="git" aria-pressed="false">git <span>2</span></button>
+<button type="button" class="chip" data-tag="qualite" aria-pressed="false">qualité <span>2</span></button>
+<button type="button" class="chip" data-tag="reseau" aria-pressed="false">réseau <span>2</span></button>
+<button type="button" class="chip" data-tag="serveur" aria-pressed="false">serveur <span>2</span></button>
+<button type="button" class="chip" data-tag="vllm" aria-pressed="false">vllm <span>2</span></button>
+<button type="button" class="chip" data-tag="apt" aria-pressed="false">apt <span>1</span></button>
+<button type="button" class="chip" data-tag="arch" aria-pressed="false">arch <span>1</span></button>
+<button type="button" class="chip" data-tag="disque" aria-pressed="false">disque <span>1</span></button>
+<button type="button" class="chip" data-tag="formation" aria-pressed="false">formation <span>1</span></button>
+<button type="button" class="chip" data-tag="ia" aria-pressed="false">ia <span>1</span></button>
+<button type="button" class="chip" data-tag="javascript" aria-pressed="false">javascript <span>1</span></button>
+<button type="button" class="chip" data-tag="nvidia" aria-pressed="false">nvidia <span>1</span></button>
+<button type="button" class="chip" data-tag="packaging" aria-pressed="false">packaging <span>1</span></button>
+<button type="button" class="chip" data-tag="poetry" aria-pressed="false">poetry <span>1</span></button>
+<button type="button" class="chip" data-tag="revue" aria-pressed="false">revue <span>1</span></button>
+<button type="button" class="chip" data-tag="rsync" aria-pressed="false">rsync <span>1</span></button>
+<button type="button" class="chip" data-tag="scp" aria-pressed="false">scp <span>1</span></button>
+<button type="button" class="chip" data-tag="securite" aria-pressed="false">sécurité <span>1</span></button>
+<button type="button" class="chip" data-tag="ssh" aria-pressed="false">ssh <span>1</span></button>
+<button type="button" class="chip" data-tag="sudo" aria-pressed="false">sudo <span>1</span></button>
+<button type="button" class="chip" data-tag="ubuntu" aria-pressed="false">ubuntu <span>1</span></button>
+<button type="button" class="chip" data-tag="ufw" aria-pressed="false">ufw <span>1</span></button>
+<button type="button" class="chip" data-tag="uv" aria-pressed="false">uv <span>1</span></button>
+<button type="button" class="chip" data-tag="venv" aria-pressed="false">venv <span>1</span></button>
+<button type="button" class="chip" data-tag="vi" aria-pressed="false">vi <span>1</span></button>
+<button type="button" class="chip" data-tag="web" aria-pressed="false">web <span>1</span></button>
+</div>
+<p id="count" class="count" aria-live="polite">11 mémos</p>
+<ul class="list">
+<li class="memo" data-tags="python revue qualite" data-text="brique extract : pieges de revue reflexes, verifications de routine et pieges rencontres lors des revues. extract-revue python revue qualite"><a class="memo-link" href="pages/extract-revue.html"><span class="memo-title">Brique Extract : pièges de revue</span><span class="memo-desc">Réflexes, vérifications de routine et pièges rencontrés lors des revues.</span></a><span class="tags"><span class="tag">python</span><span class="tag">revue</span><span class="tag">qualité</span></span></li>
+<li class="memo" data-tags="nvidia ubuntu apt linux" data-text="driver nvidia : ecran non detecte second ecran hdmi absent apres une mise a jour du noyau. nvidia-driver nvidia ubuntu apt linux"><a class="memo-link" href="pages/nvidia-driver.html"><span class="memo-title">Driver NVIDIA : écran non détecté</span><span class="memo-desc">Second écran HDMI absent après une mise à jour du noyau.</span></a><span class="tags"><span class="tag">nvidia</span><span class="tag">ubuntu</span><span class="tag">apt</span><span class="tag">linux</span></span></li>
+<li class="memo" data-tags="javascript formation web" data-text="formation javascript : programme plan de la formation, pour retrouver ou un sujet a ete traite. formation-js javascript formation web"><a class="memo-link" href="pages/formation-js.html"><span class="memo-title">Formation JavaScript : programme</span><span class="memo-desc">Plan de la formation, pour retrouver où un sujet a été traité.</span></a><span class="tags"><span class="tag">javascript</span><span class="tag">formation</span><span class="tag">web</span></span></li>
+<li class="memo" data-tags="git" data-text="git : mettre a jour sa branche recuperer les nouveautes de main dans une branche de travail. git git"><a class="memo-link" href="pages/git.html"><span class="memo-title">Git : mettre à jour sa branche</span><span class="memo-desc">Récupérer les nouveautés de main dans une branche de travail.</span></a><span class="tags"><span class="tag">git</span></span></li>
+<li class="memo" data-tags="python poetry qualite git" data-text="poetry, ruff, mypy, pytest commandes de la brique extract, a lancer depuis le repertoire du paquet. poetry-qualite python poetry qualite git"><a class="memo-link" href="pages/poetry-qualite.html"><span class="memo-title">Poetry, ruff, mypy, pytest</span><span class="memo-desc">Commandes de la brique Extract, à lancer depuis le répertoire du paquet.</span></a><span class="tags"><span class="tag">python</span><span class="tag">poetry</span><span class="tag">qualité</span><span class="tag">git</span></span></li>
+<li class="memo" data-tags="python uv packaging" data-text="projet python avec uv structure src layout, pyproject.toml minimal, commandes et pannes courantes. projet de reference : hebdo. python-uv python uv packaging"><a class="memo-link" href="pages/python-uv.html"><span class="memo-title">Projet Python avec uv</span><span class="memo-desc">Structure src layout, pyproject.toml minimal, commandes et pannes courantes. Projet de référence : hebdo.</span></a><span class="tags"><span class="tag">python</span><span class="tag">uv</span><span class="tag">packaging</span></span></li>
+<li class="memo" data-tags="vllm serveur reseau ia" data-text="serveur d&#x27;inference vllm lancer le serveur, lire les ports ouverts, choisir l&#x27;adresse d&#x27;ecoute. vllm-serveur vllm serveur reseau ia"><a class="memo-link" href="pages/vllm-serveur.html"><span class="memo-title">Serveur d&#x27;inférence vLLM</span><span class="memo-desc">Lancer le serveur, lire les ports ouverts, choisir l&#x27;adresse d&#x27;écoute.</span></a><span class="tags"><span class="tag">vllm</span><span class="tag">serveur</span><span class="tag">réseau</span><span class="tag">ia</span></span></li>
+<li class="memo" data-tags="ssh scp rsync serveur" data-text="transfert de fichiers vers un serveur copier un projet sur un serveur distant en excluant le venv. scp-rsync ssh scp rsync serveur"><a class="memo-link" href="pages/scp-rsync.html"><span class="memo-title">Transfert de fichiers vers un serveur</span><span class="memo-desc">Copier un projet sur un serveur distant en excluant le venv.</span></a><span class="tags"><span class="tag">ssh</span><span class="tag">scp</span><span class="tag">rsync</span><span class="tag">serveur</span></span></li>
+<li class="memo" data-tags="ufw reseau securite linux" data-text="ufw : pare-feu remise a zero et regles de base du pare-feu. ufw ufw reseau securite linux"><a class="memo-link" href="pages/ufw.html"><span class="memo-title">UFW : pare-feu</span><span class="memo-desc">Remise à zéro et règles de base du pare-feu.</span></a><span class="tags"><span class="tag">ufw</span><span class="tag">réseau</span><span class="tag">sécurité</span><span class="tag">linux</span></span></li>
+<li class="memo" data-tags="python venv vllm disque" data-text="venv inference : poids des paquets qui occupe la place dans ~/inference-venv (python 3.13). venv-inference python venv vllm disque"><a class="memo-link" href="pages/venv-inference.html"><span class="memo-title">Venv inférence : poids des paquets</span><span class="memo-desc">Qui occupe la place dans ~/inference-venv (Python 3.13).</span></a><span class="tags"><span class="tag">python</span><span class="tag">venv</span><span class="tag">vllm</span><span class="tag">disque</span></span></li>
+<li class="memo" data-tags="vi sudo arch linux" data-text="vi et visudo : droits sudo donner les droits sudo a un utilisateur (arch) et se sortir de vi. vi-sudo vi sudo arch linux"><a class="memo-link" href="pages/vi-sudo.html"><span class="memo-title">vi et visudo : droits sudo</span><span class="memo-desc">Donner les droits sudo à un utilisateur (Arch) et se sortir de vi.</span></a><span class="tags"><span class="tag">vi</span><span class="tag">sudo</span><span class="tag">arch</span><span class="tag">linux</span></span></li>
+</ul>
+<p id="none" class="none" hidden>Aucun mémo ne correspond.</p>
+<p class="hint">Ajouter un mémo : <code>python3 memo.py new "Titre" --tags a,b</code></p>
+</div>
+<script src="assets/memo.js"></script>
+</body>
+</html>

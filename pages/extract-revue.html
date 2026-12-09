@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brique Extract : pièges de revue — Mémos</title>
+<meta name="description" content="Réflexes, vérifications de routine et pièges rencontrés lors des revues.">
+<meta name="memo:title" content="Brique Extract : pièges de revue">
+<meta name="memo:tags" content="python, revue, qualité">
+<meta name="memo:date" content="2026-12-09">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="wrap">
+<nav class="top"><a href="../index.html">← Mémos</a></nav>
+<header>
+<h1>Brique Extract : pièges de revue</h1>
+<p class="meta"><span class="tag">python</span><span class="tag">revue</span><span class="tag">qualité</span><time datetime="2026-12-09">2026-12-09</time></p>
+<p class="lead">Réflexes, vérifications de routine et pièges rencontrés lors des revues.</p>
+</header>
+<nav class="toc" aria-label="Sommaire"><a href="#les-reflexes">Les réflexes</a><a href="#verifications-de-routine">Vérifications de routine</a><a href="#transport-http">Transport HTTP</a><a href="#donnees-dates-fichiers">Données, dates, fichiers</a><a href="#code-et-packaging">Code et packaging</a><a href="#outillage-et-environnement">Outillage et environnement</a><a href="#controles-par-grep">Contrôles par grep</a></nav>
+<main>
+<section>
+<p><span class="sev s1" role="img" aria-label="bloquant"></span> bloquant · <span class="sev s2" role="img" aria-label="fonctionnel"></span> fonctionnel · <span class="sev s3" role="img" aria-label="forme"></span> forme</p>
+</section>
+<section id="les-reflexes">
+<h2>Les réflexes</h2>
+<ol><li><strong>Une sous-classe ajoute, elle ne remplace pas.</strong> Aucun extracteur ne contient de session, de boucle de reprise ni de <code>time.sleep</code>.</li><li><strong>Valider au bord</strong>, avant le réseau. Tester que <em>rien n'est parti</em>, pas seulement qu'une exception est levée.</li><li><strong>Ce qui finit dans un log ou une exception est publié</strong> : ni secret, ni donnée personnelle, ni query string.</li><li><strong>Le point d'entrée est le seul à toucher l'environnement</strong> : pas de <code>load_dotenv()</code> en bibliothèque.</li><li><strong>Face à une API tierce, un garde-fou</strong> : borne de pages, détection de position figée, plafond sur les attentes.</li><li><strong>Avec un gestionnaire d'environnement, tout passe par lui</strong> (<code>poetry run</code>).</li><li><strong>Renommer ou déplacer : Python ne prévient pas.</strong> <code>grep</code> avant de sauvegarder.</li><li><strong>Lire une erreur d'outil avant de la contourner.</strong> Vérifier qu'une option supprime le problème et pas seulement son signalement.</li><li><strong>Committer ce qui ne se régénère pas</strong> : <code>py.typed</code>, <code>pyproject.toml</code>, <code>.gitlab-ci.yml</code>. Pas <code>.mypy_cache</code>, <code>__pycache__</code>, <code>.env</code>.</li><li><strong>La fiabilité vient de l'outillage</strong>, pas de la concentration : détecter au plus tôt.</li></ol>
+</section>
+<section id="verifications-de-routine">
+<h2>Vérifications de routine</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>poetry check                          <span class="c"># manifeste valide</span>
+poetry lock &amp;&amp; poetry install         <span class="c"># après toute modification du manifeste</span>
+poetry run ruff format src/
+poetry run ruff check src/            <span class="c"># noms, imports, syntaxe</span>
+poetry run mypy src/                  <span class="c"># types et signatures</span>
+poetry run pytest                     <span class="c"># puis muter une ligne : un test doit rougir</span>
+poetry run python -m &lt;paquet&gt;         <span class="c"># smoke test, jamais en CI</span></code></pre></div>
+</section>
+<section id="transport-http">
+<h2>Transport HTTP</h2>
+<div class="tbl"><table><thead><tr><th>Point</th><th>Correctif</th></tr></thead><tbody><tr><td><span class="sev s1" role="img" aria-label="bloquant"></span> URL au segment dupliqué : <code>/v1/calls/calls/123</code></td><td><code>base_url</code> = racine seule, le chemin est ajouté par les méthodes</td></tr><tr><td><span class="sev s1" role="img" aria-label="bloquant"></span> Paramètre <code>session</code> accepté puis ignoré</td><td><code>self._session = session or requests.Session()</code></td></tr><tr><td><span class="sev s1" role="img" aria-label="bloquant"></span> <code>session.auth = {"Authorization": …}</code></td><td><code>auth</code> ≠ <code>headers</code> : <code>session.headers["Authorization"] = …</code></td></tr><tr><td><span class="sev s1" role="img" aria-label="bloquant"></span> <code>timeout</code> commenté : attente infinie</td><td>ne jamais commenter une ligne de sécurité pour débloquer un test</td></tr><tr><td><span class="sev s2" role="img" aria-label="fonctionnel"></span> <code>Retry-After</code> : <code>int()</code> échoue sur une date HTTP</td><td>accepter secondes <strong>et</strong> date, plafonner à 120 s</td></tr><tr><td><span class="sev s2" role="img" aria-label="fonctionnel"></span> Erreurs réseau (<code>ConnectionError</code>, <code>Timeout</code>) non retentées</td><td>les intercepter dans la boucle de reprise</td></tr><tr><td><span class="sev s2" role="img" aria-label="fonctionnel"></span> Rejeu aveugle d'un POST</td><td>rejeu sur 429 seulement si non idempotent</td></tr><tr><td><span class="sev s2" role="img" aria-label="fonctionnel"></span> Un seul timeout pour connexion et lecture</td><td>tuple <code>(min(10, timeout), timeout)</code></td></tr><tr><td><span class="sev s2" role="img" aria-label="fonctionnel"></span> <code>time.sleep(6)</code> dans la logique métier</td><td>la temporisation appartient au transport</td></tr><tr><td><span class="sev s2" role="img" aria-label="fonctionnel"></span> Pas de pagination</td><td>générateur + garde-fou anti-boucle</td></tr><tr><td><span class="sev s2" role="img" aria-label="fonctionnel"></span> Query string dans les messages d'erreur</td><td>assainir l'URL, sans supprimer le contexte</td></tr></tbody></table></div>
+</section>
+<section id="donnees-dates-fichiers">
+<h2>Données, dates, fichiers</h2>
+<div class="tbl"><table><thead><tr><th>Point</th><th>Correctif</th></tr></thead><tbody><tr><td><span class="sev s1" role="img" aria-label="bloquant"></span> <code>to_unix_strict("…Z")</code> rejette les horodatages UTC</td><td>si <code>tzinfo</code> présent : retour direct ; ne valider que les entrées naïves</td></tr><tr><td><span class="sev s1" role="img" aria-label="bloquant"></span> Heure ambiguë (bascule d'hiver) acceptée</td><td>comparer <code>utcoffset()</code> avec <code>fold=1</code></td></tr><tr><td><span class="sev s1" role="img" aria-label="bloquant"></span> Aucune persistance de position</td><td><code>load_position</code> / <code>save_position</code>, écriture atomique</td></tr><tr><td><span class="sev s2" role="img" aria-label="fonctionnel"></span> Écriture non atomique, sans encodage</td><td>répertoire configurable, <code>encoding="utf-8"</code>, <code>.part</code> puis <code>rename</code></td></tr><tr><td><span class="sev s2" role="img" aria-label="fonctionnel"></span> Identifiants non validés avant le réseau</td><td>valider au bord (entier &gt; 0, rejeter <code>bool</code>)</td></tr><tr><td><span class="sev s2" role="img" aria-label="fonctionnel"></span> Sous-domaine interpolé dans l'hôte</td><td><code>require_subdomain()</code> avec expression régulière</td></tr></tbody></table></div>
+</section>
+<section id="code-et-packaging">
+<h2>Code et packaging</h2>
+<div class="tbl"><table><thead><tr><th>Point</th><th>Correctif</th></tr></thead><tbody><tr><td><span class="sev s1" role="img" aria-label="bloquant"></span> <code>from __future__ import annotations</code> pas en première instruction</td><td>toujours le premier du fichier</td></tr><tr><td><span class="sev s1" role="img" aria-label="bloquant"></span> <code>_REQUIRED_ENV = ("token")</code> est une chaîne</td><td>virgule : <code>("token",)</code></td></tr><tr><td><span class="sev s1" role="img" aria-label="bloquant"></span> <code>common</code> non importable : modules dans <code>src/</code></td><td><code>src/common/</code> + <code>packages = [{include="common", from="src"}]</code></td></tr><tr><td><span class="sev s1" role="img" aria-label="bloquant"></span> <code>requests</code> importé mais non déclaré</td><td>l'ajouter ; installer dans un venv vierge pour vérifier</td></tr><tr><td><span class="sev s1" role="img" aria-label="bloquant"></span> <code>self.AIRCALL_BASE_URL</code> : constante de module appelée comme attribut</td><td><code>require_env(ENV_BASE_URL)</code></td></tr><tr><td><span class="sev s1" role="img" aria-label="bloquant"></span> <code>base_url</code> et <code>_session</code> écrasés après <code>super().__init__()</code></td><td>une sous-classe ajoute</td></tr><tr><td><span class="sev s1" role="img" aria-label="bloquant"></span> <code>IndentationError</code> : corps de méthode sorti de la classe</td><td><code>py_compile</code> avant chaque commit</td></tr><tr><td><span class="sev s1" role="img" aria-label="bloquant"></span> Nom exporté dans <code>__init__.py</code> mais inexistant ou mal orthographié</td><td>importer le paquet après chaque modification</td></tr><tr><td><span class="sev s1" role="img" aria-label="bloquant"></span> Signature changée, appels laissés à l'ancien format</td><td><code>grep -n "_wait(" src/</code> avant de sauvegarder</td></tr><tr><td><span class="sev s2" role="img" aria-label="fonctionnel"></span> <code>load_dotenv()</code> dans une bibliothèque</td><td>uniquement dans <code>__main__.py</code>, si <code>APP_ENV=dev</code></td></tr><tr><td><span class="sev s2" role="img" aria-label="fonctionnel"></span> <code>__enter__ -&gt; BaseApiClient</code> casse le typage des sous-classes</td><td><code>-&gt; Self</code> (Python ≥ 3.11)</td></tr><tr><td><span class="sev s3" role="img" aria-label="forme"></span> Variables d'environnement en minuscules</td><td><code>MAJUSCULES</code> avec préfixe (Linux est sensible à la casse)</td></tr><tr><td><span class="sev s3" role="img" aria-label="forme"></span> Pas de <code>.gitignore</code></td><td>le créer en premier : <code>.env</code>, <code>__pycache__</code>, <code>data/</code>, <code>*.csv</code></td></tr></tbody></table></div>
+</section>
+<section id="outillage-et-environnement">
+<h2>Outillage et environnement</h2>
+<div class="tbl"><table><thead><tr><th>Point</th><th>Correctif</th></tr></thead><tbody><tr><td><span class="sev s1" role="img" aria-label="bloquant"></span> <code>poetry install &amp;&amp; python3 -c "…"</code> : deux Python différents</td><td>toujours <code>poetry run …</code></td></tr><tr><td><span class="sev s1" role="img" aria-label="bloquant"></span> <code>python3 fichier.py</code> au lieu de <code>python -m paquet</code></td><td><code>-m</code> résout un module installé et active les imports relatifs</td></tr><tr><td><span class="sev s1" role="img" aria-label="bloquant"></span> Venv manuel à la racine ≠ venv Poetry</td><td><code>poetry env info --path</code> ; ou <code>virtualenvs.in-project true</code></td></tr><tr><td><span class="sev s1" role="img" aria-label="bloquant"></span> <code>poetry.lock</code> non régénéré après modification du manifeste</td><td><code>poetry lock &amp;&amp; poetry install</code></td></tr><tr><td><span class="sev s1" role="img" aria-label="bloquant"></span> TOML invalide : clés sans valeur</td><td><code>clé = valeur</code>, toujours ; <code>poetry check</code></td></tr><tr><td><span class="sev s1" role="img" aria-label="bloquant"></span> <code>dotenv</code> au lieu de <code>python-dotenv</code></td><td>paquet différent sur PyPI ; en dépendance de <strong>dev</strong></td></tr><tr><td><span class="sev s1" role="img" aria-label="bloquant"></span> mypy : « missing library stubs or py.typed marker »</td><td><code>src/common/py.typed</code> (vide) + <code>include</code> ; vérifier par <code>ls</code></td></tr><tr><td><span class="sev s2" role="img" aria-label="fonctionnel"></span> Outils de dev en dépendances de production</td><td>groupe dev ; <code>poetry install --only main</code> pour vérifier</td></tr><tr><td><span class="sev s2" role="img" aria-label="fonctionnel"></span> <code>ruff</code> ne voit pas les erreurs de signature</td><td><code>ruff</code> <strong>et</strong> <code>mypy --strict</code></td></tr></tbody></table></div>
+</section>
+<section id="controles-par-grep">
+<h2>Contrôles par grep</h2>
+<p>Chaque réflexe a sa vérification : aucun de ces motifs ne doit apparaître dans un extracteur.</p>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>grep -rnE "time\.sleep|for attempt in range" src/    <span class="c"># réflexe 1 : pas de reprise maison</span>
+grep -rn "load_dotenv" src/                          <span class="c"># réflexe 4 : seulement dans __main__.py</span>
+grep -rnE "print\(|logging\..*(token|password|url)" src/   <span class="c"># réflexe 3 : rien de sensible dans les logs</span>
+grep -rn "ancien_nom" src/ tests/                    <span class="c"># réflexe 7 : après un renommage</span>
+find . -name "*.py" -not -path "*/.venv/*" -exec python3 -m py_compile {} \;</code></pre></div>
+</section>
+</main>
+<footer>sources/extract-revue.md</footer>
+</div>
+<script src="../assets/memo.js"></script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Git : mettre à jour sa branche — Mémos</title>
+<meta name="description" content="Récupérer les nouveautés de main dans une branche de travail.">
+<meta name="memo:title" content="Git : mettre à jour sa branche">
+<meta name="memo:tags" content="git">
+<meta name="memo:date" content="2026-12-09">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="wrap">
+<nav class="top"><a href="../index.html">← Mémos</a></nav>
+<header>
+<h1>Git : mettre à jour sa branche</h1>
+<p class="meta"><span class="tag">git</span><time datetime="2026-12-09">2026-12-09</time></p>
+<p class="lead">Récupérer les nouveautés de main dans une branche de travail.</p>
+</header>
+<nav class="toc" aria-label="Sommaire"><a href="#integrer-main-dans-sa-branche">Intégrer main dans sa branche</a><a href="#avant-de-commencer">Avant de commencer</a><a href="#si-le-merge-signale-des-conflits">Si le merge signale des conflits</a><a href="#publier-et-controler">Publier et contrôler</a></nav>
+<main>
+<section id="integrer-main-dans-sa-branche">
+<h2>Intégrer main dans sa branche</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code><span class="c"># 1. Mettre à jour main en local</span>
+git checkout main
+git pull origin main
+
+<span class="c"># 2. Basculer sur sa branche et récupérer les nouveautés</span>
+git checkout feature/something
+git merge main</code></pre></div>
+</section>
+<section id="avant-de-commencer">
+<h2>Avant de commencer</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>git status                            <span class="c"># arbre propre ?</span>
+git stash                             <span class="c"># mettre de côté les modifications en cours</span>
+git stash pop                         <span class="c"># les récupérer après le merge</span>
+git branch -a                         <span class="c"># branches locales et distantes</span>
+git fetch origin                      <span class="c"># voir ce qui a changé sans rien fusionner</span></code></pre></div>
+</section>
+<section id="si-le-merge-signale-des-conflits">
+<h2>Si le merge signale des conflits</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>git status                            <span class="c"># fichiers « both modified »</span>
+<span class="c"># éditer les fichiers : garder une version entre &lt;&lt;&lt;&lt;&lt;&lt;&lt; ======= &gt;&gt;&gt;&gt;&gt;&gt;&gt;</span>
+git add &lt;fichier&gt;
+git commit                            <span class="c"># termine le merge</span>
+git merge --abort                     <span class="c"># ou tout annuler et revenir avant le merge</span></code></pre></div>
+</section>
+<section id="publier-et-controler">
+<h2>Publier et contrôler</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>git push origin feature/something
+git log --oneline --graph -10         <span class="c"># l'historique en un coup d'œil</span>
+git diff main...HEAD --stat           <span class="c"># ce que la branche apporte par rapport à main</span></code></pre></div>
+<p>Variante à historique linéaire : <code>git rebase main</code> à la place de <code>git merge main</code>, uniquement sur une branche que personne d'autre n'utilise.</p>
+</section>
+</main>
+<footer>sources/git.md</footer>
+</div>
+<script src="../assets/memo.js"></script>
+</body>
+</html>

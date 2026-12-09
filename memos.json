@@ -1,0 +1,139 @@
+[
+  {
+    "slug": "extract-revue",
+    "title": "Brique Extract : pièges de revue",
+    "desc": "Réflexes, vérifications de routine et pièges rencontrés lors des revues.",
+    "tags": [
+      "python",
+      "revue",
+      "qualité"
+    ],
+    "date": "2026-12-09",
+    "path": "pages/extract-revue.html"
+  },
+  {
+    "slug": "nvidia-driver",
+    "title": "Driver NVIDIA : écran non détecté",
+    "desc": "Second écran HDMI absent après une mise à jour du noyau.",
+    "tags": [
+      "nvidia",
+      "ubuntu",
+      "apt",
+      "linux"
+    ],
+    "date": "2026-12-09",
+    "path": "pages/nvidia-driver.html"
+  },
+  {
+    "slug": "formation-js",
+    "title": "Formation JavaScript : programme",
+    "desc": "Plan de la formation, pour retrouver où un sujet a été traité.",
+    "tags": [
+      "javascript",
+      "formation",
+      "web"
+    ],
+    "date": "2026-12-09",
+    "path": "pages/formation-js.html"
+  },
+  {
+    "slug": "git",
+    "title": "Git : mettre à jour sa branche",
+    "desc": "Récupérer les nouveautés de main dans une branche de travail.",
+    "tags": [
+      "git"
+    ],
+    "date": "2026-12-09",
+    "path": "pages/git.html"
+  },
+  {
+    "slug": "poetry-qualite",
+    "title": "Poetry, ruff, mypy, pytest",
+    "desc": "Commandes de la brique Extract, à lancer depuis le répertoire du paquet.",
+    "tags": [
+      "python",
+      "poetry",
+      "qualité",
+      "git"
+    ],
+    "date": "2026-12-09",
+    "path": "pages/poetry-qualite.html"
+  },
+  {
+    "slug": "python-uv",
+    "title": "Projet Python avec uv",
+    "desc": "Structure src layout, pyproject.toml minimal, commandes et pannes courantes. Projet de référence : hebdo.",
+    "tags": [
+      "python",
+      "uv",
+      "packaging"
+    ],
+    "date": "2026-12-09",
+    "path": "pages/python-uv.html"
+  },
+  {
+    "slug": "vllm-serveur",
+    "title": "Serveur d'inférence vLLM",
+    "desc": "Lancer le serveur, lire les ports ouverts, choisir l'adresse d'écoute.",
+    "tags": [
+      "vllm",
+      "serveur",
+      "réseau",
+      "ia"
+    ],
+    "date": "2026-12-09",
+    "path": "pages/vllm-serveur.html"
+  },
+  {
+    "slug": "scp-rsync",
+    "title": "Transfert de fichiers vers un serveur",
+    "desc": "Copier un projet sur un serveur distant en excluant le venv.",
+    "tags": [
+      "ssh",
+      "scp",
+      "rsync",
+      "serveur"
+    ],
+    "date": "2026-12-09",
+    "path": "pages/scp-rsync.html"
+  },
+  {
+    "slug": "ufw",
+    "title": "UFW : pare-feu",
+    "desc": "Remise à zéro et règles de base du pare-feu.",
+    "tags": [
+      "ufw",
+      "réseau",
+      "sécurité",
+      "linux"
+    ],
+    "date": "2026-12-09",
+    "path": "pages/ufw.html"
+  },
+  {
+    "slug": "venv-inference",
+    "title": "Venv inférence : poids des paquets",
+    "desc": "Qui occupe la place dans ~/inference-venv (Python 3.13).",
+    "tags": [
+      "python",
+      "venv",
+      "vllm",
+      "disque"
+    ],
+    "date": "2026-12-09",
+    "path": "pages/venv-inference.html"
+  },
+  {
+    "slug": "vi-sudo",
+    "title": "vi et visudo : droits sudo",
+    "desc": "Donner les droits sudo à un utilisateur (Arch) et se sortir de vi.",
+    "tags": [
+      "vi",
+      "sudo",
+      "arch",
+      "linux"
+    ],
+    "date": "2026-12-09",
+    "path": "pages/vi-sudo.html"
+  }
+]

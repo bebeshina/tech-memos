@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mémos techniques</title>
+<meta name="description" content="Mémos pratiques : marches à suivre à rafraîchir en cas de besoin.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+<header class="index-head">
+<h1>Mémos techniques</h1>
+<p class="lead">Les marches à suivre, sans explications. Un mémo par sujet.</p>
+</header>
+<input id="q" class="search" type="search" placeholder="Filtrer par titre, tag ou mot-clé" aria-label="Filtrer les mémos" autocomplete="off">
+<div class="tagbar" role="group" aria-label="Filtrer par tag">
+{{tagbar}}
+</div>
+<p id="count" class="count" aria-live="polite">{{count}} mémos</p>
+<ul class="list">
+{{items}}
+</ul>
+<p id="none" class="none" hidden>Aucun mémo ne correspond.</p>
+<p class="hint">Ajouter un mémo : <code>python3 memo.py new "Titre" --tags a,b</code></p>
+</div>
+<script src="assets/memo.js"></script>
+</body>
+</html>
