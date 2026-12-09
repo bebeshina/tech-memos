@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transfert de fichiers vers un serveur — Mémos</title>
+<meta name="description" content="Copier un projet sur un serveur distant en excluant le venv.">
+<meta name="memo:title" content="Transfert de fichiers vers un serveur">
+<meta name="memo:tags" content="ssh, scp, rsync, serveur">
+<meta name="memo:date" content="2026-12-09">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="wrap">
+<nav class="top"><a href="../index.html">← Mémos</a></nav>
+<header>
+<h1>Transfert de fichiers vers un serveur</h1>
+<p class="meta"><span class="tag">ssh</span><span class="tag">scp</span><span class="tag">rsync</span><span class="tag">serveur</span><time datetime="2026-12-09">2026-12-09</time></p>
+<p class="lead">Copier un projet sur un serveur distant en excluant le venv.</p>
+</header>
+<nav class="toc" aria-label="Sommaire"><a href="#copier-un-dossier">Copier un dossier</a><a href="#controler-avant-d-envoyer">Contrôler avant d&#x27;envoyer</a><a href="#preparer-l-acces-ssh">Préparer l&#x27;accès SSH</a><a href="#autres-cas">Autres cas</a></nav>
+<main>
+<section id="copier-un-dossier">
+<h2>Copier un dossier</h2>
+<aside class="callout warn"><code>scp</code> n'a pas d'option <code>--exclude</code>. La commande d'origine <code>scp -rp inference/ --exclude ".venv" …</code> est invalide : pour exclure, utiliser <code>rsync</code>.</aside>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code><span class="c"># Avec exclusion : rsync (par SSH, port 22)</span>
+rsync -av --exclude '.venv' inference/ test_inference_server:~/Git/inference/
+
+<span class="c"># Sans exclusion : scp</span>
+scp -rp inference/ test_inference_server:~/Git</code></pre></div>
+<p><code>test_inference_server</code> est un alias défini dans <code>~/.ssh/config</code>. Le <code>/</code> final de <code>inference/</code> copie le <strong>contenu</strong> du dossier.</p>
+</section>
+<section id="controler-avant-d-envoyer">
+<h2>Contrôler avant d'envoyer</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>rsync -avn --exclude '.venv' inference/ test_inference_server:~/Git/inference/   <span class="c"># -n : simulation</span></code></pre></div>
+</section>
+<section id="preparer-l-acces-ssh">
+<h2>Préparer l'accès SSH</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>ssh-copy-id &lt;user&gt;@&lt;hôte&gt;             <span class="c"># installe la clé publique, fin des mots de passe</span>
+ssh test_inference_server             <span class="c"># tester l'alias</span></code></pre></div>
+<div class="code" data-lang="text"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code># ~/.ssh/config
+Host test_inference_server
+    HostName &lt;ip ou nom&gt;
+    User ubuntu
+    IdentityFile ~/.ssh/&lt;clé&gt;
+    Port 22</code></pre></div>
+</section>
+<section id="autres-cas">
+<h2>Autres cas</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>scp fichier.txt test_inference_server:~/Git/            <span class="c"># un fichier vers le serveur</span>
+scp test_inference_server:~/Git/resultat.csv .          <span class="c"># du serveur vers ici</span>
+scp -P 2222 fichier.txt &lt;user&gt;@&lt;hôte&gt;:~/                <span class="c"># autre port (P majuscule pour scp)</span>
+rsync -avz --progress inference/ test_inference_server:~/Git/inference/   <span class="c"># compresse, affiche l'avancement</span>
+rsync -av --partial --progress gros_fichier.bin test_inference_server:~/   <span class="c"># reprend un transfert interrompu</span>
+rsync -av -e "ssh -p 2222" src/ &lt;user&gt;@&lt;hôte&gt;:~/dest/  <span class="c"># autre port avec rsync</span></code></pre></div>
+<aside class="callout warn"><code>rsync --delete</code> supprime côté destination ce qui n'existe plus à la source. Toujours le lancer d'abord avec <code>-n</code>.</aside>
+</section>
+</main>
+<footer>sources/scp-rsync.md</footer>
+</div>
+<script src="../assets/memo.js"></script>
+</body>
+</html>

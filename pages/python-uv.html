@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projet Python avec uv — Mémos</title>
+<meta name="description" content="Structure src layout, pyproject.toml minimal, commandes et pannes courantes. Projet de référence : hebdo.">
+<meta name="memo:title" content="Projet Python avec uv">
+<meta name="memo:tags" content="python, uv, packaging">
+<meta name="memo:date" content="2026-12-09">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="wrap">
+<nav class="top"><a href="../index.html">← Mémos</a></nav>
+<header>
+<h1>Projet Python avec uv</h1>
+<p class="meta"><span class="tag">python</span><span class="tag">uv</span><span class="tag">packaging</span><time datetime="2026-12-09">2026-12-09</time></p>
+<p class="lead">Structure src layout, pyproject.toml minimal, commandes et pannes courantes. Projet de référence : hebdo.</p>
+</header>
+<nav class="toc" aria-label="Sommaire"><a href="#structure">Structure</a><a href="#pyproject-toml-minimal">pyproject.toml minimal</a><a href="#fichiers-d-accompagnement">Fichiers d&#x27;accompagnement</a><a href="#commandes">Commandes</a><a href="#donnees-et-depot">Données et dépôt</a><a href="#pannes-courantes">Pannes courantes</a><a href="#reflexe-en-cas-de-blocage">Réflexe en cas de blocage</a><a href="#versions-de-python-et-outils">Versions de Python et outils</a></nav>
+<main>
+<section id="structure">
+<h2>Structure</h2>
+<div class="code" data-lang="text"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>hebdo/
+├── .gitignore
+├── .python-version      # généré par uv
+├── pyproject.toml
+├── uv.lock              # À COMMITER
+├── README.md
+├── .venv/               # JAMAIS commité
+├── data/                # hors dépôt
+├── src/
+│   └── hebdo/           # le package porte le nom du projet
+│       ├── __init__.py  # API publique (réexports)
+│       ├── cli.py       # interface Typer
+│       └── multi.py     # logique métier
+└── tests/
+    └── test_multi.py    # pas de __init__.py ici</code></pre></div>
+<p>Le <code>src/</code> oblige à installer le package pour l'importer : on teste ce qui sera livré. Ne pas nommer un module comme son package (<code>hebdo/hebdo.py</code>), ni une fonction comme un module importé dans le même fichier.</p>
+</section>
+<section id="pyproject-toml-minimal">
+<h2>pyproject.toml minimal</h2>
+<div class="code" data-lang="toml"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>[project]
+name = "hebdo"
+version = "0.1.0"
+description = "On demand multi script"
+readme = "README.md"
+requires-python = "&gt;=3.12"
+dependencies = ["pandas&gt;=3.0", "typer&gt;=0.12"]
+
+[project.scripts]                  <span class="c"># crée la commande `hebdo`</span>
+hebdo = "hebdo.cli:app"
+
+[build-system]                     <span class="c"># SANS ceci : projet non installable</span>
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]   <span class="c"># le code est sous src/</span>
+packages = ["src/hebdo"]
+
+[dependency-groups]
+dev = ["pytest&gt;=8", "ruff&gt;=0.6"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100</code></pre></div>
+<p>Les quatre causes d'échec d'installation :</p>
+<ol><li>Pas de <code>[build-system]</code>.</li><li><code>packages</code> placé dans <code>[project]</code> (syntaxe Poetry) : sans effet.</li><li>Chemin de package différent de l'arborescence réelle.</li><li><code>[project.scripts]</code> ajouté après installation : réinstaller.</li></ol>
+<p>Les bornes de version sont indicatives : vérifier sur PyPI et dans <code>uv.lock</code>.</p>
+</section>
+<section id="fichiers-d-accompagnement">
+<h2>Fichiers d'accompagnement</h2>
+<div class="code" data-lang="python"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code><span class="c"># src/hebdo/__init__.py</span>
+from __future__ import annotations
+
+from .multi import get_multi_strict   <span class="c"># import RELATIF</span>
+
+__all__ = ["get_multi_strict"]</code></pre></div>
+<div class="code" data-lang="python"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code><span class="c"># src/hebdo/cli.py</span>
+import typer
+
+from hebdo.multi import get_multi_strict
+
+app = typer.Typer()
+
+
+@app.command()
+def multi(mois: int, semaine: int) -&gt; None:
+    print(get_multi_strict(f"{mois:02d}{semaine:02d}"))   <span class="c"># print, pas return</span>
+
+
+if __name__ == "__main__":
+    app()</code></pre></div>
+<div class="code" data-lang="python"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code><span class="c"># tests/test_multi.py</span>
+from hebdo import get_multi_strict
+
+
+def test_import_fonctionne():
+    assert callable(get_multi_strict)</code></pre></div>
+<div class="code" data-lang="text"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code># .gitignore
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+.env
+data/</code></pre></div>
+</section>
+<section id="commandes">
+<h2>Commandes</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>uv init --package hebdo               <span class="c"># nouveau projet (src layout)</span>
+cd hebdo
+uv venv
+source .venv/bin/activate             <span class="c"># Windows : .venv\Scripts\activate</span>
+uv sync                               <span class="c"># dépendances + groupe dev + le projet</span>
+uv pip install -e .                   <span class="c"># installation éditable seule</span></code></pre></div>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>uv add pandas                         <span class="c"># met à jour pyproject.toml et uv.lock</span>
+uv add --dev pytest
+uv remove pandas
+uv lock --upgrade                     <span class="c"># remonte les versions dans les bornes</span></code></pre></div>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>uv run hebdo 9 4                      <span class="c"># sans activer le venv</span>
+uv run python -m hebdo.cli 9 4
+uv run pytest
+uv run ruff check .</code></pre></div>
+<p>Modifier <code>pyproject.toml</code> (dépendance, <code>[project.scripts]</code>) impose de relancer <code>uv sync</code>.</p>
+</section>
+<section id="donnees-et-depot">
+<h2>Données et dépôt</h2>
+<p><code>data/</code> reste hors dépôt. Pour les tests, des données synthétiques dans <code>tests/fixtures/</code>. Pas de chemin relatif en dur comme <code>"data/hebdo/"</code> : passer par une option CLI ou une variable d'environnement. Aucun secret dans le dépôt.</p>
+</section>
+<section id="pannes-courantes">
+<h2>Pannes courantes</h2>
+<div class="tbl"><table><thead><tr><th>Message</th><th>Cause</th></tr></thead><tbody><tr><td><code>AttributeError: 'function' object has no attribute …</code></td><td>une fonction porte le nom d'un module importé dans le même fichier</td></tr><tr><td><code>ModuleNotFoundError</code> avec <code>python main.py</code></td><td>code sous <code>src/</code> sans projet installé, ou nom importé ≠ nom du package</td></tr><tr><td><code>ModuleNotFoundError</code> avec le lanceur <code>typer</code></td><td>un console script met son propre répertoire sur <code>sys.path</code>, pas le répertoire courant</td></tr><tr><td><code>commande introuvable</code></td><td>venv non activé (pas de <code>(.venv)</code> dans l'invite) ou projet non installé</td></tr><tr><td><code>SyntaxError</code> sur <code>import .multi import x</code></td><td>écrire <code>from .multi import x</code></td></tr><tr><td><code>TypeError: Cannot reset_index inplace on a Series</code></td><td><code>value_counts().reset_index()</code> sans <code>inplace</code></td></tr></tbody></table></div>
+</section>
+<section id="reflexe-en-cas-de-blocage">
+<h2>Réflexe en cas de blocage</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>which python                          <span class="c"># pointe dans .venv/bin ?</span>
+uv pip list | grep hebdo              <span class="c"># projet installé ?</span>
+ls .venv/bin/hebdo                    <span class="c"># point d'entrée présent ?</span>
+python -c "import sys; print(sys.path[0])"</code></pre></div>
+<p>Puis : le nom importé est-il le nom réel du package ? Le <code>[build-system]</code> existe-t-il ?</p>
+</section>
+<section id="versions-de-python-et-outils">
+<h2>Versions de Python et outils</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>uv python list                        <span class="c"># versions disponibles et installées</span>
+uv python install 3.12
+uv python pin 3.12                    <span class="c"># écrit .python-version</span>
+uv tree                               <span class="c"># arbre des dépendances</span>
+uv sync --locked                      <span class="c"># échoue si uv.lock n'est plus à jour (CI)</span>
+uv build                              <span class="c"># construit wheel et sdist dans dist/</span>
+uv run --with rich python script.py   <span class="c"># dépendance temporaire, sans modifier le projet</span>
+uvx ruff check .                      <span class="c"># lancer un outil sans l'installer dans le projet</span>
+uv cache clean                        <span class="c"># vider le cache</span></code></pre></div>
+</section>
+</main>
+<footer>sources/python-uv.md</footer>
+</div>
+<script src="../assets/memo.js"></script>
+</body>
+</html>

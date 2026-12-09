@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vi et visudo : droits sudo — Mémos</title>
+<meta name="description" content="Donner les droits sudo à un utilisateur (Arch) et se sortir de vi.">
+<meta name="memo:title" content="vi et visudo : droits sudo">
+<meta name="memo:tags" content="vi, sudo, arch, linux">
+<meta name="memo:date" content="2026-12-09">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="wrap">
+<nav class="top"><a href="../index.html">← Mémos</a></nav>
+<header>
+<h1>vi et visudo : droits sudo</h1>
+<p class="meta"><span class="tag">vi</span><span class="tag">sudo</span><span class="tag">arch</span><span class="tag">linux</span><time datetime="2026-12-09">2026-12-09</time></p>
+<p class="lead">Donner les droits sudo à un utilisateur (Arch) et se sortir de vi.</p>
+</header>
+<nav class="toc" aria-label="Sommaire"><a href="#donner-sudo-a-un-utilisateur">Donner sudo à un utilisateur</a><a href="#verifier-et-retirer-les-droits">Vérifier et retirer les droits</a><a href="#vi-l-essentiel">vi : l&#x27;essentiel</a><a href="#bloque-dans-command-line-e382">Bloqué dans « [Command Line] » (E382)</a><a href="#quitter-root">Quitter root</a><a href="#depannage-user-is-not-in-the-sudoers-file">Dépannage : « &lt;user&gt; is not in the sudoers file »</a></nav>
+<main>
+<section id="donner-sudo-a-un-utilisateur">
+<h2>Donner sudo à un utilisateur</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>su -                                  <span class="c"># passer root</span>
+visudo                                <span class="c"># édite /etc/sudoers avec contrôle de syntaxe</span></code></pre></div>
+<p>Dans vi : <code>/%wheel</code> puis <code>Entrée</code> pour trouver la ligne, <code>0</code> (début de ligne), <code>2x</code> (supprime le <code>#</code> et l'espace), <code>Échap</code>, <code>:wq</code>.</p>
+<p>Ligne à obtenir, <strong>sans <code>#</code></strong> et avec le <code>%</code> (il désigne un groupe) :</p>
+<div class="code" data-lang="sudoers"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>%wheel ALL=(ALL:ALL) ALL</code></pre></div>
+<p>Ajouter l'utilisateur au groupe, puis se <strong>déconnecter / reconnecter</strong> :</p>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>usermod -aG wheel &lt;user&gt;              <span class="c"># -a obligatoire, sinon les autres groupes sont perdus</span>
+groups &lt;user&gt;                         <span class="c"># wheel doit apparaître</span></code></pre></div>
+<p>Tester depuis la session de l'utilisateur :</p>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>groups                                <span class="c"># wheel dans la session courante ?</span>
+sudo whoami                           <span class="c"># doit répondre : root</span></code></pre></div>
+<aside class="callout warn">Garder un second terminal root ouvert tant que <code>sudo</code> n'est pas validé. À la sortie, visudo propose <code>e</code> (rééditer), <code>x</code> (quitter sans sauver), <code>Q</code> (forcer, à éviter).</aside>
+<h3>Variante : un fichier par utilisateur</h3>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>visudo -f /etc/sudoers.d/10-&lt;user&gt;</code></pre></div>
+<div class="code" data-lang="sudoers"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>&lt;user&gt; ALL=(ALL:ALL) ALL</code></pre></div>
+</section>
+<section id="verifier-et-retirer-les-droits">
+<h2>Vérifier et retirer les droits</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>sudo -l                               <span class="c"># ce que l'utilisateur courant peut faire</span>
+id &lt;user&gt;                             <span class="c"># groupes de l'utilisateur</span>
+getent group wheel                    <span class="c"># membres du groupe wheel</span>
+sudo -k                               <span class="c"># oublie le mot de passe mis en cache</span>
+sudo -u &lt;autre&gt; &lt;commande&gt;            <span class="c"># exécuter en tant qu'un autre utilisateur</span>
+sudo -i                               <span class="c"># shell root complet (équivaut à su -)</span>
+gpasswd -d &lt;user&gt; wheel               <span class="c"># retirer du groupe (en root)</span>
+visudo -c -f /etc/sudoers.d/10-&lt;user&gt; <span class="c"># contrôler un fichier avant de compter dessus</span></code></pre></div>
+</section>
+<section id="vi-l-essentiel">
+<h2>vi : l'essentiel</h2>
+<div class="tbl"><table><thead><tr><th>Touche</th><th>Effet</th></tr></thead><tbody><tr><td><code>Échap</code></td><td>revenir au mode normal</td></tr><tr><td><code>i</code> / <code>a</code></td><td>insérer avant / après le curseur</td></tr><tr><td><code>0</code> / <code>$</code></td><td>début / fin de ligne</td></tr><tr><td><code>x</code> / <code>2x</code></td><td>supprimer 1 / 2 caractères</td></tr><tr><td><code>dd</code></td><td>supprimer la ligne</td></tr><tr><td><code>u</code> / <code>Ctrl+r</code></td><td>annuler / rétablir</td></tr><tr><td><code>yy</code> puis <code>p</code></td><td>copier la ligne, la coller dessous</td></tr><tr><td><code>gg</code> / <code>G</code></td><td>début / fin du fichier</td></tr><tr><td><code>:set number</code></td><td>afficher les numéros de ligne</td></tr><tr><td><code>:%s/ancien/nouveau/g</code></td><td>remplacer dans tout le fichier</td></tr><tr><td><code>:w</code></td><td>enregistrer sans quitter</td></tr><tr><td><code>/motif</code> puis <code>Entrée</code></td><td>chercher (<code>n</code> : suivant)</td></tr><tr><td><code>:wq</code> ou <code>ZZ</code> ou <code>:x</code></td><td>enregistrer et quitter</td></tr><tr><td><code>:q!</code></td><td>quitter sans enregistrer</td></tr></tbody></table></div>
+</section>
+<section id="bloque-dans-command-line-e382">
+<h2>Bloqué dans « [Command Line] » (E382)</h2>
+<p>Symptôme : <code>E382: Cannot write, 'buftype' option is set</code>. On est dans la fenêtre d'historique de commandes (ouverte par <code>q:</code> tapé par erreur), pas dans le fichier.</p>
+<div class="code" data-lang="text"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>:q          puis Entrée   ferme cette fenêtre
+Ctrl+C                    alternative</code></pre></div>
+<p>Puis <code>:wq</code> dans le fichier.</p>
+</section>
+<section id="quitter-root">
+<h2>Quitter root</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>exit                                  <span class="c"># ou Ctrl+D</span>
+whoami                                <span class="c"># prompt : # = root, $ = utilisateur</span></code></pre></div>
+</section>
+<section id="depannage-user-is-not-in-the-sudoers-file">
+<h2>Dépannage : « &lt;user&gt; is not in the sudoers file »</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>su -
+grep -n '^%wheel' /etc/sudoers        <span class="c"># la ligne existe, sans # ?</span>
+visudo -c                             <span class="c"># attendu : parsed OK</span>
+groups &lt;user&gt;                         <span class="c"># wheel présent ?</span>
+su - &lt;user&gt;                           <span class="c"># session neuve, puis : sudo whoami</span></code></pre></div>
+<p>Cause la plus fréquente : modification non enregistrée, ou session ouverte avant l'ajout au groupe.</p>
+<p>Décommenter sans vi (une seule ligne ciblée, à contrôler ensuite avec <code>visudo -c</code>) :</p>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>sed -i 's/^# *%wheel ALL=(ALL:ALL) ALL$/%wheel ALL=(ALL:ALL) ALL/' /etc/sudoers</code></pre></div>
+</section>
+</main>
+<footer>sources/vi-sudo.md</footer>
+</div>
+<script src="../assets/memo.js"></script>
+</body>
+</html>

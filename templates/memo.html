@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}} — Mémos</title>
+<meta name="description" content="{{desc}}">
+<meta name="memo:title" content="{{title}}">
+<meta name="memo:tags" content="{{tags}}">
+<meta name="memo:date" content="{{date}}">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="wrap">
+<nav class="top"><a href="../index.html">← Mémos</a></nav>
+<header>
+<h1>{{title}}</h1>
+<p class="meta">{{tag_chips}}<time datetime="{{date}}">{{date}}</time></p>
+{{lead}}
+</header>
+{{toc}}
+<main>
+{{content}}
+</main>
+<footer>sources/{{slug}}.md</footer>
+</div>
+<script src="../assets/memo.js"></script>
+</body>
+</html>

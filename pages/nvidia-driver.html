@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Driver NVIDIA : écran non détecté — Mémos</title>
+<meta name="description" content="Second écran HDMI absent après une mise à jour du noyau.">
+<meta name="memo:title" content="Driver NVIDIA : écran non détecté">
+<meta name="memo:tags" content="nvidia, ubuntu, apt, linux">
+<meta name="memo:date" content="2026-12-09">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="wrap">
+<nav class="top"><a href="../index.html">← Mémos</a></nav>
+<header>
+<h1>Driver NVIDIA : écran non détecté</h1>
+<p class="meta"><span class="tag">nvidia</span><span class="tag">ubuntu</span><span class="tag">apt</span><span class="tag">linux</span><time datetime="2026-12-09">2026-12-09</time></p>
+<p class="lead">Second écran HDMI absent après une mise à jour du noyau.</p>
+</header>
+<nav class="toc" aria-label="Sommaire"><a href="#cause">Cause</a><a href="#diagnostic">Diagnostic</a><a href="#reparer">Réparer</a><a href="#verifier-apres-redemarrage">Vérifier après redémarrage</a><a href="#apres-un-arret-force-freeze-bouton-power">Après un arrêt forcé (freeze + bouton power)</a><a href="#nettoyage-optionnel">Nettoyage (optionnel)</a><a href="#commandes-complementaires">Commandes complémentaires</a><a href="#demarrer-sur-l-ancien-noyau-en-attendant">Démarrer sur l&#x27;ancien noyau en attendant</a></nav>
+<main>
+<section id="cause">
+<h2>Cause</h2>
+<p>Le noyau a été mis à jour (7.0.0-31 → 7.0.0-34) sans que le paquet <code>linux-modules-nvidia-595-open</code> correspondant soit installé. Le GPU est alors invisible, et la sortie HDMI branchée dessus aussi.</p>
+</section>
+<section id="diagnostic">
+<h2>Diagnostic</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>xrandr --query                        <span class="c"># sorties vidéo connectées ou non</span>
+nvidia-smi                            <span class="c"># erreur « couldn't communicate… » = driver non chargé</span>
+lspci -k | grep -A 3 -i vga           <span class="c"># « Kernel driver in use » absent = module non chargé</span>
+journalctl -b | grep -i -E "hdmi|drm|nvidia" | tail -50
+prime-select query                    <span class="c"># laptop hybride : intel / nvidia / on-demand</span>
+dkms status                           <span class="c"># vide ici : modules précompilés par Ubuntu, pas DKMS</span></code></pre></div>
+<p>Comparer le noyau actif aux modules installés :</p>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>uname -r                              <span class="c"># noyau démarré</span>
+dpkg -l | grep -i nvidia              <span class="c"># ii = installé, rc = résidus de config</span>
+apt-cache search linux-modules-nvidia-595-open-$(uname -r | sed 's/-generic//')</code></pre></div>
+</section>
+<section id="reparer">
+<h2>Réparer</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>sudo apt update
+sudo apt install linux-modules-nvidia-595-open-$(uname -r)   <span class="c"># ex. …-7.0.0-34-generic</span>
+sudo reboot</code></pre></div>
+<p>L'installation relance toute la pile NVIDIA (595.84 → 595.91.07) : charge élevée, l'écran peut sembler figé.</p>
+</section>
+<section id="verifier-apres-redemarrage">
+<h2>Vérifier après redémarrage</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>nvidia-smi                            <span class="c"># driver actif et version</span>
+xrandr --query                        <span class="c"># second écran « connected »</span></code></pre></div>
+</section>
+<section id="apres-un-arret-force-freeze-bouton-power">
+<h2>Après un arrêt forcé (freeze + bouton power)</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>sudo dpkg --audit                     <span class="c"># vide = rien d'à moitié installé</span>
+sudo apt --fix-broken install         <span class="c"># « 0 mis à jour, 0 à enlever » = sain</span>
+dpkg -l | grep -v ^ii | grep -i nvidia    <span class="c"># « rc » = résidus, sans gravité</span>
+grep -i nvidia /var/log/apt/history.log | tail -30</code></pre></div>
+</section>
+<section id="nettoyage-optionnel">
+<h2>Nettoyage (optionnel)</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>sudo apt autoremove --purge           <span class="c"># anciens noyaux et modules</span>
+ls -la /lib/modules/&lt;version-orpheline&gt;/
+sudo rm -rf /lib/modules/&lt;version-orpheline&gt;/   <span class="c"># seulement si ce noyau n'est plus installé</span></code></pre></div>
+<p>L'avertissement dpkg « le répertoire /lib/modules/&lt;version&gt; n'était pas vide » est bénin : dpkg ne supprime que ses propres fichiers.</p>
+</section>
+<section id="commandes-complementaires">
+<h2>Commandes complémentaires</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>nvidia-smi -L                         <span class="c"># GPU détectés, une ligne chacun</span>
+lsmod | grep nvidia                   <span class="c"># module noyau chargé ?</span>
+sudo modprobe nvidia                  <span class="c"># le charger sans redémarrer (échoue si absent du noyau actif)</span>
+sudo dmesg | grep -i nvidia           <span class="c"># erreurs de chargement</span>
+ubuntu-drivers devices                <span class="c"># drivers proposés, le recommandé est marqué</span>
+echo $XDG_SESSION_TYPE                <span class="c"># wayland ou x11</span>
+xrandr --output HDMI-1-0 --auto       <span class="c"># activer une sortie détectée mais éteinte</span></code></pre></div>
+</section>
+<section id="demarrer-sur-l-ancien-noyau-en-attendant">
+<h2>Démarrer sur l'ancien noyau en attendant</h2>
+<p>Au démarrage, menu GRUB → « Advanced options » → choisir un noyau antérieur dont le module NVIDIA est installé.</p>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>apt list --installed 2&gt;/dev/null | grep -E "linux-(image|modules-nvidia)"   <span class="c"># noyaux et modules présents</span>
+ls /lib/modules                       <span class="c"># versions de noyau ayant un répertoire de modules</span></code></pre></div>
+<p>Pour éviter le décalage à la prochaine mise à jour du noyau, vérifier si un méta-paquet suit le noyau automatiquement :</p>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>apt-cache policy linux-modules-nvidia-595-open-generic</code></pre></div>
+</section>
+</main>
+<footer>sources/nvidia-driver.md</footer>
+</div>
+<script src="../assets/memo.js"></script>
+</body>
+</html>

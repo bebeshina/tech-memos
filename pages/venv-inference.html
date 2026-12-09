@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Venv inférence : poids des paquets — Mémos</title>
+<meta name="description" content="Qui occupe la place dans ~/inference-venv (Python 3.13).">
+<meta name="memo:title" content="Venv inférence : poids des paquets">
+<meta name="memo:tags" content="python, venv, vllm, disque">
+<meta name="memo:date" content="2026-12-09">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="wrap">
+<nav class="top"><a href="../index.html">← Mémos</a></nav>
+<header>
+<h1>Venv inférence : poids des paquets</h1>
+<p class="meta"><span class="tag">python</span><span class="tag">venv</span><span class="tag">vllm</span><span class="tag">disque</span><time datetime="2026-12-09">2026-12-09</time></p>
+<p class="lead">Qui occupe la place dans ~/inference-venv (Python 3.13).</p>
+</header>
+<nav class="toc" aria-label="Sommaire"><a href="#mesurer">Mesurer</a><a href="#constat-7-7-go-pour-383-entrees">Constat (≈ 7,7 Go pour 383 entrées)</a><a href="#recuperer-de-la-place">Récupérer de la place</a><a href="#figer-et-recreer-l-environnement">Figer et recréer l&#x27;environnement</a></nav>
+<main>
+<section id="mesurer">
+<h2>Mesurer</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>cd ~/inference-venv/lib/python3.13/site-packages
+du -sh * | sort -h | tail -15         <span class="c"># les 15 plus gros</span>
+du -sh ~/inference-venv               <span class="c"># total du venv</span>
+pip list | grep -iE "vllm|torch|transformers|triton"</code></pre></div>
+</section>
+<section id="constat-7-7-go-pour-383-entrees">
+<h2>Constat (≈ 7,7 Go pour 383 entrées)</h2>
+<div class="tbl"><table><thead><tr><th>Paquet</th><th>Taille</th><th>Version</th></tr></thead><tbody><tr><td><code>nvidia</code> (bibliothèques CUDA)</td><td>3,0 Go</td><td></td></tr><tr><td><code>torch</code></td><td>1,2 Go</td><td>2.11.0+cu130</td></tr><tr><td><code>vllm</code></td><td>726 Mo</td><td>0.26.0</td></tr><tr><td><code>triton</code></td><td>641 Mo</td><td>3.6.0</td></tr><tr><td><code>nvidia_cutlass_dsl</code></td><td>449 Mo</td><td>4.6.0</td></tr><tr><td><code>tokenspeed_triton</code></td><td>273 Mo</td><td></td></tr><tr><td><code>tilelang</code></td><td>189 Mo</td><td></td></tr><tr><td><code>llvmlite</code></td><td>162 Mo</td><td></td></tr><tr><td><code>xgrammar</code></td><td>114 Mo</td><td></td></tr><tr><td><code>flashinfer</code></td><td>91 Mo</td><td>0.6.14</td></tr></tbody></table></div>
+<p>Autres versions : <code>transformers</code> 5.14.1 (58 Mo), <code>numpy</code> 2.4.6, <code>fastapi</code> 0.136.3.</p>
+<p>Les bibliothèques CUDA et <code>torch</code> pèsent plus de la moitié du venv : prévoir ce volume avant de créer un second venv sur le même disque.</p>
+</section>
+<section id="recuperer-de-la-place">
+<h2>Récupérer de la place</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>df -h ~                               <span class="c"># espace disque restant</span>
+du -sh ~/.cache/pip                   <span class="c"># cache de téléchargement</span>
+pip cache purge                       <span class="c"># le vider</span>
+pip uninstall &lt;paquet&gt;                <span class="c"># retirer un paquet inutile</span></code></pre></div>
+</section>
+<section id="figer-et-recreer-l-environnement">
+<h2>Figer et recréer l'environnement</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>pip freeze &gt; requirements.txt         <span class="c"># versions exactes installées</span>
+pip check                             <span class="c"># dépendances cohérentes ?</span>
+pip show vllm                         <span class="c"># version, dépendances, emplacement</span>
+
+python3 -m venv ~/inference-venv-neuf
+source ~/inference-venv-neuf/bin/activate
+pip install -r requirements.txt       <span class="c"># télécharge de nouveau plusieurs Go</span></code></pre></div>
+<p>Les versions <code>+cu130</code> de <code>torch</code> doivent rester alignées avec le driver NVIDIA installé (<code>nvidia-smi</code> affiche la version CUDA maximale prise en charge).</p>
+</section>
+</main>
+<footer>sources/venv-inference.md</footer>
+</div>
+<script src="../assets/memo.js"></script>
+</body>
+</html>

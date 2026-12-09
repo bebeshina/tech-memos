@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UFW : pare-feu — Mémos</title>
+<meta name="description" content="Remise à zéro et règles de base du pare-feu.">
+<meta name="memo:title" content="UFW : pare-feu">
+<meta name="memo:tags" content="ufw, réseau, sécurité, linux">
+<meta name="memo:date" content="2026-12-09">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="wrap">
+<nav class="top"><a href="../index.html">← Mémos</a></nav>
+<header>
+<h1>UFW : pare-feu</h1>
+<p class="meta"><span class="tag">ufw</span><span class="tag">réseau</span><span class="tag">sécurité</span><span class="tag">linux</span><time datetime="2026-12-09">2026-12-09</time></p>
+<p class="lead">Remise à zéro et règles de base du pare-feu.</p>
+</header>
+<nav class="toc" aria-label="Sommaire"><a href="#configuration-de-base">Configuration de base</a><a href="#ouvrir-un-port">Ouvrir un port</a><a href="#controler">Contrôler</a><a href="#autres-regles-utiles">Autres règles utiles</a><a href="#suspendre-ou-recharger">Suspendre ou recharger</a></nav>
+<main>
+<section id="configuration-de-base">
+<h2>Configuration de base</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>sudo ufw reset                        <span class="c"># efface toutes les règles et désactive ufw</span>
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow in on lo
+sudo ufw allow out on lo
+sudo ufw deny in from 127.0.0.0/8     <span class="c"># après la règle sur lo : l'ordre compte</span>
+sudo ufw logging medium
+sudo ufw enable
+sudo ufw status verbose</code></pre></div>
+<aside class="callout warn">Connecté en SSH, autoriser le port <strong>avant</strong> <code>ufw enable</code> : <code>sudo ufw allow 22/tcp</code>. Sinon, la prochaine connexion est refusée.</aside>
+</section>
+<section id="ouvrir-un-port">
+<h2>Ouvrir un port</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>sudo ufw allow 22/tcp                           <span class="c"># SSH</span>
+sudo ufw allow from &lt;ip&gt; to any port 8000 proto tcp   <span class="c"># un seul client (ex. vLLM)</span>
+sudo ufw status numbered
+sudo ufw delete &lt;numéro&gt;</code></pre></div>
+</section>
+<section id="controler">
+<h2>Contrôler</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>sudo ufw status numbered              <span class="c"># règles avec leur numéro</span>
+sudo ufw show added                   <span class="c"># règles ajoutées, telles que saisies</span>
+sudo tail -f /var/log/ufw.log         <span class="c"># paquets bloqués (logging activé)</span>
+sudo ss -ltnp                         <span class="c"># ports réellement à l'écoute</span></code></pre></div>
+</section>
+<section id="autres-regles-utiles">
+<h2>Autres règles utiles</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>sudo ufw limit 22/tcp                 <span class="c"># SSH avec freinage des tentatives répétées</span>
+sudo ufw allow from 192.168.1.0/24    <span class="c"># tout le sous-réseau local</span>
+sudo ufw deny 23/tcp
+sudo ufw delete allow 8000/tcp        <span class="c"># supprimer par description (ou par numéro)</span></code></pre></div>
+</section>
+<section id="suspendre-ou-recharger">
+<h2>Suspendre ou recharger</h2>
+<div class="code" data-lang="bash"><button type="button" class="copy" aria-label="Copier le bloc">Copier</button><pre><code>sudo ufw disable                      <span class="c"># coupe le pare-feu, garde les règles</span>
+sudo ufw reload                       <span class="c"># relit les règles</span></code></pre></div>
+</section>
+</main>
+<footer>sources/ufw.md</footer>
+</div>
+<script src="../assets/memo.js"></script>
+</body>
+</html>
